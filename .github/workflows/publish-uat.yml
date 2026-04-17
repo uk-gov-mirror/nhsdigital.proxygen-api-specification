@@ -6,44 +6,44 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
-    - name: Set OAS info.version to ${{ github.ref_name}}-${{github.sha}}
-      run: sed -i 's/__VERSION__/${{ github.ref_name}}-${{github.sha}}/g' specification/proxygen.yaml
+      - name: Set OAS info.version to ${{ github.ref_name}}-${{github.sha}}
+        run: sed -i 's/__VERSION__/${{ github.ref_name}}-${{github.sha}}/g' specification/proxygen.yaml
 
-    - name: Cache node modules
-      uses: actions/cache@v4
-      with:
-        path: ~/.npm
-        key: ${{ runner.os }}-build-cache-npm-packages-${{ hashFiles('**/package-lock.json') }}
+      - name: Cache node modules
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-build-cache-npm-packages-${{ hashFiles('**/package-lock.json') }}
 
-    - name: Install repo
-      run: make install
+      - name: Install repo
+        run: make install
 
-    - name: Vacuum OpenAPI Spec linter
-      run: make lint
+      - name: Vacuum OpenAPI Spec linter
+        run: make lint
 
-    - name: Setup proxygen-cli
-      env:
-        PROXYGEN_PRIVATE_KEY: ${{ secrets.ENCODED_PROXYGEN_PRIVATE_KEY }}
-        PROXYGEN_KID: ${{ secrets.PROXYGEN_KID }}
-        PROXYGEN_CLIENT_ID: ${{ secrets.PROXYGEN_CLIENT_ID }}
-      run: |
-        pipx install proxygen-cli
-        pipx upgrade proxygen-cli
+      - name: Setup proxygen-cli
+        env:
+          PROXYGEN_PRIVATE_KEY: ${{ secrets.ENCODED_PROXYGEN_PRIVATE_KEY }}
+          PROXYGEN_KID: ${{ secrets.PROXYGEN_KID }}
+          PROXYGEN_CLIENT_ID: ${{ secrets.PROXYGEN_CLIENT_ID }}
+        run: |
+          pipx install proxygen-cli
+          pipx upgrade proxygen-cli
 
-        # Setup proxygen auth and settings
-        mkdir -p ${HOME}/.proxygen
-        echo "$PROXYGEN_PRIVATE_KEY" | base64 --decode > ${HOME}/.proxygen/key
-        envsubst < ./.github/proxygen-credentials-template.yaml > ${HOME}/.proxygen/credentials.yaml
-        envsubst < ./.github/proxygen-settings.yaml > ${HOME}/.proxygen/settings.yaml
-        proxygen status
+          # Setup proxygen auth and settings
+          mkdir -p ${HOME}/.proxygen
+          echo "$PROXYGEN_PRIVATE_KEY" | base64 --decode > ${HOME}/.proxygen/key
+          envsubst < ./.github/proxygen-credentials-template.yaml > ${HOME}/.proxygen/credentials.yaml
+          envsubst < ./.github/proxygen-settings.yaml > ${HOME}/.proxygen/settings.yaml
+          proxygen status
 
-    - name: Publish spec
-      run: proxygen spec publish specification/proxygen.yaml --uat --no-confirm
+      - name: Publish spec
+        run: proxygen spec publish specification/proxygen.yaml --uat --no-confirm
 
-    - name: Instructions for viewing UAT Specification
-      run: |
-        echo "View uat spec changes at https://uat2.nhsd.io/developer/api-catalogue/proxy-generator"
-        echo "Remember Bloomreach pulls UAT changes every 5-10 minutes so changes may not appear right away. You must be connected to the VPN."
+      - name: Instructions for viewing UAT Specification
+        run: |
+          echo "View uat spec changes at https://uat2.nhsd.io/developer/api-catalogue/proxy-generator"
+          echo "Remember Bloomreach pulls UAT changes every 5-10 minutes so changes may not appear right away. You must be connected to the VPN."
