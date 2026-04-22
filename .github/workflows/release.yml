@@ -9,54 +9,54 @@ jobs:
   release_and_publish:
     runs-on: ubuntu-latest
     steps:
-    - name: Checkout
-      uses: actions/checkout@v3
-      with:
-        fetch-depth: 0  # Required for calculate_version.py script
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          fetch-depth: 0 # Required for calculate_version.py script
 
-    - name: Setup Python environment and dependencies
-      run: |
-        pipx install poetry
-        poetry install
+      - name: Setup Python environment and dependencies
+        run: |
+          pipx install poetry
+          poetry install
 
-    - name: Calculate version
-      run: echo "SPEC_VERSION=$(poetry run python scripts/calculate_version.py)" >> "$GITHUB_ENV"
+      - name: Calculate version
+        run: echo "SPEC_VERSION=$(poetry run python scripts/calculate_version.py)" >> "$GITHUB_ENV"
 
-    - name: Set OAS info.version to ${{ env.SPEC_VERSION }}
-      run: sed -i 's/__VERSION__/${{ env.SPEC_VERSION }}/g' specification/proxygen.yaml
+      - name: Set OAS info.version to ${{ env.SPEC_VERSION }}
+        run: sed -i 's/__VERSION__/${{ env.SPEC_VERSION }}/g' specification/proxygen.yaml
 
-    - name: Cache node modules
-      uses: actions/cache@v4
-      with:
-        path: ~/.npm
-        key: ${{ runner.os }}-build-cache-npm-packages-${{ hashFiles('**/package-lock.json') }}
+      - name: Cache node modules
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-build-cache-npm-packages-${{ hashFiles('**/package-lock.json') }}
 
-    - name: Install repo
-      run: make install
+      - name: Install repo
+        run: make install
 
-    - name: Vacuum OpenAPI Spec linter
-      run: make lint
+      - name: Vacuum OpenAPI Spec linter
+        run: make lint
 
-    - name: Create Release ${{ env.SPEC_VERSION }}
-      uses: softprops/action-gh-release@v1
-      with:
-        tag_name: ${{ env.SPEC_VERSION }}
+      - name: Create Release ${{ env.SPEC_VERSION }}
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: ${{ env.SPEC_VERSION }}
 
-    - name: Setup proxygen-cli
-      env:
-        PROXYGEN_PRIVATE_KEY: ${{ secrets.ENCODED_PROXYGEN_PRIVATE_KEY }}
-        PROXYGEN_KID: ${{ secrets.PROXYGEN_KID }}
-        PROXYGEN_CLIENT_ID: ${{ secrets.PROXYGEN_CLIENT_ID }}
-      run: |
-        pipx install proxygen-cli
-        pipx upgrade proxygen-cli
+      - name: Setup proxygen-cli
+        env:
+          PROXYGEN_PRIVATE_KEY: ${{ secrets.ENCODED_PROXYGEN_PRIVATE_KEY }}
+          PROXYGEN_KID: ${{ secrets.PROXYGEN_KID }}
+          PROXYGEN_CLIENT_ID: ${{ secrets.PROXYGEN_CLIENT_ID }}
+        run: |
+          pipx install proxygen-cli
+          pipx upgrade proxygen-cli
 
-        # Setup proxygen auth and settings
-        mkdir -p ${HOME}/.proxygen
-        echo "$PROXYGEN_PRIVATE_KEY" | base64 --decode > ${HOME}/.proxygen/key
-        envsubst < ./.github/proxygen-credentials-template.yaml > ${HOME}/.proxygen/credentials.yaml
-        envsubst < ./.github/proxygen-settings.yaml > ${HOME}/.proxygen/settings.yaml
-        proxygen status
+          # Setup proxygen auth and settings
+          mkdir -p ${HOME}/.proxygen
+          echo "$PROXYGEN_PRIVATE_KEY" | base64 --decode > ${HOME}/.proxygen/key
+          envsubst < ./.github/proxygen-credentials-template.yaml > ${HOME}/.proxygen/credentials.yaml
+          envsubst < ./.github/proxygen-settings.yaml > ${HOME}/.proxygen/settings.yaml
+          proxygen status
 
-    - name: Publish spec
-      run: proxygen spec publish specification/proxygen.yaml --no-confirm
+      - name: Publish spec
+        run: proxygen spec publish specification/proxygen.yaml --no-confirm
